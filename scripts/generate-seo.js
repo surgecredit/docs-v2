@@ -9,6 +9,9 @@ const DOCS_DIR = path.resolve(__dirname, "../docs/pages");
 const PUBLIC_DIR = path.resolve(__dirname, "../docs/public");
 const BASE_URL = "https://docs.surge.credit";
 
+// Pages served by link only: kept out of the sitemap, llms.txt, llms-full.txt and docs.md.
+const UNLISTED_ROUTES = new Set(["/earn/erc-4626"]);
+
 const LEGACY_ROUTE_MD_DIRS = ["overview", "product", "tech", "resources", "earn"];
 
 // Ensure public directory exists
@@ -94,12 +97,13 @@ const processedFiles = [];
 
 for (const filePath of allFiles) {
     let relativePath = path.relative(DOCS_DIR, filePath);
-    let routePath = relativePath.replace(/\.mdx?$/, "");
+    let routePath = relativePath.split(path.sep).join("/").replace(/\.mdx?$/, "");
 
     if (routePath.endsWith("index")) routePath = routePath.replace(/index$/, "");
     if (routePath.endsWith("/")) routePath = routePath.slice(0, -1);
 
     const formattedRoute = routePath ? `/${routePath}` : "/";
+    if (UNLISTED_ROUTES.has(formattedRoute)) continue;
     // Strip hidden MDX comments up front so no downstream consumer (docs.md,
     // llms-full.txt) can leak content that the rendered site hides.
     const content = stripMdxComments(fs.readFileSync(filePath, "utf-8"));
