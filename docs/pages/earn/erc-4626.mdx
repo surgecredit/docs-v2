@@ -1,0 +1,160 @@
+---
+title: ERC-4626 Vault
+description: SurgeVariableVault (svUSDC), a standard ERC-4626 vault over the Surge variable USDC market on Base. Interface, limits, yield, fees and risks for integrators.
+---
+
+# ERC-4626 Vault
+
+<div style={{ opacity: 0.65, fontSize: "1.15em", marginBottom: "1.25rem" }}>
+Integrate Surge earn through the standard ERC-4626 interface. One vault, one asset (USDC), one chain (Base).
+</div>
+
+:::warning[Pre-release]
+The vault is under security review and is not deployed on Base mainnet yet. The interface on this page is final. Addresses are added here when the vault is live.
+:::
+
+`SurgeVariableVault` is an ERC-4626 vault that takes USDC and lends it to the Surge variable market (`marketId = 0`) of `LiquidityPool`, and only to that market. It holds one ordinary lender position in the pool, so its depositors earn the same Supply APY as a direct lender.
+
+If your stack already supports ERC-4626, the integration is configuration: point your adapter at the vault address. If you would rather call the pool directly, see [Earn Contracts](/earn/contracts).
+
+## At a glance
+
+| | |
+| --- | --- |
+| <span style={{ fontWeight: 600 }}>Standard</span> | ERC-4626 (OpenZeppelin v5 implementation), share token is a transferable ERC-20 with EIP-2612 `permit` |
+| <span style={{ fontWeight: 600 }}>Chain</span> | Base, chainId `8453` |
+| <span style={{ fontWeight: 600 }}>Asset</span> | USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` (6 decimals) |
+| <span style={{ fontWeight: 600 }}>Share</span> | `svUSDC`, "Surge Variable USDC", **12 decimals** |
+| <span style={{ fontWeight: 600 }}>Underlying market</span> | `LiquidityPool` `0xEE755F1BbcbF6e3260469D0f473522d71d3bdDda`, market 0 only |
+| <span style={{ fontWeight: 600 }}>Yield source</span> | Interest paid by borrowers of USDC against native Bitcoin collateral |
+| <span style={{ fontWeight: 600 }}>Accrual</span> | Continuous, in the share price. No reward tokens, nothing to claim |
+| <span style={{ fontWeight: 600 }}>Vault fee</span> | None. No deposit, withdrawal or performance fee |
+| <span style={{ fontWeight: 600 }}>Lockup</span> | None. Withdrawals are bounded by the market's free liquidity |
+| <span style={{ fontWeight: 600 }}>Upgradeability</span> | UUPS proxy, owner is a timelock with a 48-hour minimum delay |
+| <span style={{ fontWeight: 600 }}>Vault address</span> | Published at mainnet deploy |
+
+Shares have 12 decimals because the vault uses a 6-decimal virtual offset against first-depositor share price manipulation. Always convert with `convertToAssets` / `previewRedeem` rather than assuming 1 share = 1 USDC.
+
+## How it works
+
+1. A user approves USDC to the vault and calls `deposit(assets, receiver)`.
+2. The vault pulls the USDC, supplies it to market 0 of the pool, and mints `svUSDC` to `receiver`.
+3. Borrowers pay interest into market 0. The vault's pool position grows, so each share is worth more USDC over time.
+4. `withdraw` or `redeem` burns shares, withdraws USDC from market 0 and sends it to `receiver`.
+
+The vault never holds idle USDC between transactions. Everything it owns is its market-0 position in the pool.
+
+**Fixed markets are out of scope.** The pool only moves a lender's funds into a fixed-term market up to an exposure the lender sets for itself. The vault has no way to set one, so its exposure is zero for every fixed market. All of its funds stay in the variable market.
+
+## Interface
+
+The full standard ERC-4626 and ERC-20 interface, unmodified.
+
+| Function | Notes |
+| --- | --- |
+| `asset()` | USDC |
+| `totalAssets()` | Value of the vault's market-0 position, including interest accrued but not yet booked by the pool. Moves every block, not in steps |
+| `convertToShares(assets)` / `convertToAssets(shares)` | Standard |
+| `previewDeposit` / `previewMint` / `previewWithdraw` / `previewRedeem` | Exact: equal to what the call executes in the same block |
+| `maxDeposit` / `maxMint` | See [Limits](#limits) |
+| `maxWithdraw(owner)` / `maxRedeem(owner)` | Owner balance, capped by market-0 free liquidity |
+| `deposit(assets, receiver)` / `mint(shares, receiver)` | Standard |
+| `withdraw(assets, receiver, owner)` / `redeem(shares, receiver, owner)` | Standard. A caller other than `owner` needs a share allowance |
+| `permit(owner, spender, value, deadline, v, r, s)` | EIP-2612 on shares. `nonces(owner)`, `DOMAIN_SEPARATOR()` (version `"1"`) |
+
+Surge-specific reads, all `view`:
+
+| Function | Returns |
+| --- | --- |
+| `POOL()` | The `LiquidityPool` address |
+| `MARKET_ID()` | Always `0` |
+| `poolShares()` | The vault's market-0 supply shares in the pool |
+| `projectedSupplyExchangeRate()` | Market-0 exchange rate as of the current block (1e18 precision) |
+| `poolMinDeposit()` | Pool minimum deposit, in USDC base units |
+| `depositCap()` | Most total assets the vault accepts. `type(uint256).max` means no cap |
+
+<details>
+<summary style={{ cursor: "pointer", fontWeight: 600 }}>ABI for the Surge-specific functions</summary>
+
+```json
+[
+  { "type": "function", "name": "POOL", "stateMutability": "view", "inputs": [], "outputs": [{ "type": "address" }] },
+  { "type": "function", "name": "MARKET_ID", "stateMutability": "view", "inputs": [], "outputs": [{ "type": "uint256" }] },
+  { "type": "function", "name": "poolShares", "stateMutability": "view", "inputs": [], "outputs": [{ "type": "uint256" }] },
+  { "type": "function", "name": "projectedSupplyExchangeRate", "stateMutability": "view", "inputs": [], "outputs": [{ "type": "uint256" }] },
+  { "type": "function", "name": "poolMinDeposit", "stateMutability": "view", "inputs": [], "outputs": [{ "type": "uint256" }] },
+  { "type": "function", "name": "depositCap", "stateMutability": "view", "inputs": [], "outputs": [{ "type": "uint256" }] },
+  { "type": "event", "name": "DepositCapUpdated", "inputs": [
+      { "name": "oldCap", "type": "uint256", "indexed": false },
+      { "name": "newCap", "type": "uint256", "indexed": false } ] }
+]
+```
+
+</details>
+
+For everything else, use any standard ERC-4626 ABI (viem ships `erc4626Abi`).
+
+## Limits
+
+`maxDeposit` and `maxMint` return `0` while a deposit would revert for any amount:
+
+- the pool is paused,
+- market 0 is inactive,
+- the market's rate provider cannot be read,
+- the vault's deposit cap is reached (or its headroom is below the pool minimum).
+
+**Minimum deposit.** A deposit below `poolMinDeposit()` reverts even when `maxDeposit` is larger, because ERC-4626 has no field for a minimum. Read `poolMinDeposit()` and enforce it in your UI.
+
+**Withdrawals.** `maxWithdraw` is the smaller of the owner's balance and `LiquidityPool.getAvailableLiquidity(0)`, the USDC not lent out right now. When utilisation is high this can sit below the user's balance. Withdrawals keep working while the pool is paused for deposits. They stop only if the rate provider cannot be read, and `maxWithdraw` / `maxRedeem` then return `0`.
+
+Read the `max*` value right before you build the transaction. For a full exit, `redeem(maxRedeem(owner), receiver, owner)`.
+
+## Yield and APY
+
+The vault's APY is the market-0 Supply APY, with nothing taken on top. Two ways to show it:
+
+- **Spot rate.** Read `markets(0)` on the pool, then call `getSupplyRate(totalBorrowAssets, totalSupplyAssets)` on `markets(0).provider`. It returns basis points, already net of the protocol reserve cut. Details in [Earn Contracts](/earn/contracts#read-supply-apy).
+- **Realised rate.** Sample `convertToAssets(1e12)` (one share) over time and annualise the change. This is what a depositor actually earned, and needs no Surge-specific call.
+
+TVL is `totalAssets()`, in USDC base units.
+
+## Events
+
+Standard ERC-4626 `Deposit(sender, owner, assets, shares)` and `Withdraw(sender, receiver, owner, assets, shares)`, plus ERC-20 `Transfer` and `Approval` on shares. Admin events: `DepositCapUpdated`, `Swept`, and the standard OpenZeppelin ownership and upgrade events.
+
+## Errors
+
+| Error | Cause |
+| --- | --- |
+| `ERC4626ExceededMaxDeposit` / `ERC4626ExceededMaxMint` | Amount above `maxDeposit` / `maxMint` |
+| `ERC4626ExceededMaxWithdraw` / `ERC4626ExceededMaxRedeem` | Amount above `maxWithdraw` / `maxRedeem` |
+| `DepositBelowMinimum()` | Deposit below `poolMinDeposit()` (from the pool) |
+| `RateUnavailable()` | The market rate provider could not be read, deposits are closed |
+| `DepositRoundingLoss()` | The pool credited less than the deposit beyond a 10 base-unit tolerance. Should not happen at a normal rate |
+| `InsufficientLiquidity()` | Withdrawal above the market's free liquidity (from the pool) |
+| `PermitExpired()` / `InvalidSigner()` | Bad `permit` |
+
+## Risks
+
+What a depositor is exposed to, stated plainly:
+
+- **Share price can go down.** Loans in market 0 are backed by Bitcoin locked in per-loan Taproot vaults and liquidated through an auction when they fall below the liquidation threshold. If an auction recovers less than the debt, the shortfall is shared by every market-0 lender, the vault included, and the share price drops. The loss is booked when the auction settles.
+- **Liquidity.** Withdrawals are limited to the USDC not currently lent out. The borrow rate rises with utilisation, which draws repayments and new deposits in, but an exit can wait until that happens.
+- **Smart contract and upgrade risk.** The vault and the pool are upgradeable. The vault's owner is a timelock with a 48-hour minimum delay, so depositors can exit before an upgrade takes effect. The vault inherits the pool's rules: if the pool is upgraded, the vault's guarantees are those of the new pool.
+- **Rate provider dependency.** The pool reads its interest rate model on every deposit and withdrawal. If it cannot be read, both stop until it is fixed.
+- **Rounding.** Each deposit or withdrawal can cost the remaining holders at most about 1 base unit of USDC to pool-share rounding.
+
+The owner can change the deposit cap and recover tokens sent to the vault by mistake (`sweep`). Neither touches depositor funds, which are held as pool shares, not as tokens in the vault.
+
+## Integration checklist
+
+- Key your config on chainId `8453` and the vault address.
+- Format shares with 12 decimals and assets with 6.
+- Enforce `poolMinDeposit()` on deposit, and treat `maxDeposit == 0` as "deposits closed".
+- Show `maxWithdraw` separately from the balance when utilisation is high.
+- Approve USDC to the vault, not to the pool.
+- Optionally use share `permit` for gasless approvals on withdraw-by-operator flows.
+
+## Contact
+
+For integration questions, addresses ahead of launch or a testnet deployment, reach the team at [surge.credit](https://surge.credit).
