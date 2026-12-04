@@ -97,7 +97,7 @@ const processedFiles = [];
 
 for (const filePath of allFiles) {
     let relativePath = path.relative(DOCS_DIR, filePath);
-    let routePath = relativePath.replace(/\.mdx?$/, "");
+    let routePath = relativePath.split(path.sep).join("/").replace(/\.mdx?$/, "");
 
     if (routePath.endsWith("index")) routePath = routePath.replace(/index$/, "");
     if (routePath.endsWith("/")) routePath = routePath.slice(0, -1);
