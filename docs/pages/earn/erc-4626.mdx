@@ -29,7 +29,7 @@ If you already support ERC-4626, point your existing adapter at the vault. To ca
 | <span style={{ fontWeight: 600 }}>Yield source</span> | Interest paid by borrowers of USDC against native Bitcoin collateral |
 | <span style={{ fontWeight: 600 }}>Accrual</span> | Continuous, in the share price. No reward tokens, nothing to claim |
 | <span style={{ fontWeight: 600 }}>Vault fee</span> | None. No deposit, withdrawal or performance fee |
-| <span style={{ fontWeight: 600 }}>Lockup</span> | None. Withdrawals are bounded by the market's free liquidity |
+| <span style={{ fontWeight: 600 }}>Lockup</span> | None. Withdrawals settle in the same transaction, with no cooldown or queue. They are bounded by the market's free liquidity |
 | <span style={{ fontWeight: 600 }}>Upgradeability</span> | UUPS proxy, owner is a timelock with a 48-hour minimum delay |
 | <span style={{ fontWeight: 600 }}>Vault address</span> | Published at mainnet deploy |
 
@@ -112,6 +112,39 @@ The vault APY is the market-0 Supply APY, with nothing taken on top. Two ways to
 - **Realised rate.** Sample `convertToAssets(1e12)` (one share) over time and annualise the change. This needs no Surge-specific call.
 
 TVL is `totalAssets()`, in USDC base units.
+
+## Field mapping
+
+| Field | Source |
+| --- | --- |
+| Supply APY | provider `getSupplyRate(borrowed, liquidity)`, basis points / 100 |
+| TVL | `totalAssets()`, USDC with 6 decimals |
+| User balance (USDC) | `convertToAssets(balanceOf(user))` |
+| Withdrawable now | `maxWithdraw(user)` |
+| Minimum deposit | `poolMinDeposit()` |
+| Deposits open | `maxDeposit(user) > 0` |
+
+## Example
+
+Deposit and full exit with viem. The user signs each transaction in their own wallet.
+
+```ts
+import { erc20Abi, erc4626Abi, parseUnits } from "viem";
+
+const VAULT = "0x..."; // published at mainnet deploy
+const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+
+// Deposit 100 USDC
+const assets = parseUnits("100", 6);
+await wallet.writeContract({ address: USDC, abi: erc20Abi, functionName: "approve", args: [VAULT, assets] });
+await wallet.writeContract({ address: VAULT, abi: erc4626Abi, functionName: "deposit", args: [assets, user] });
+
+// Full exit, capped by free liquidity
+const shares = await client.readContract({ address: VAULT, abi: erc4626Abi, functionName: "maxRedeem", args: [user] });
+await wallet.writeContract({ address: VAULT, abi: erc4626Abi, functionName: "redeem", args: [shares, user, user] });
+```
+
+If `maxRedeem` is below the user's share balance, the rest can be redeemed once liquidity returns. There is no queue to join.
 
 ## Events
 
