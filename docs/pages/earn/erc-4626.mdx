@@ -164,5 +164,5 @@ Standard ERC-4626 `Deposit(sender, owner, assets, shares)` and `Withdraw(sender,
 
 ## Share price and liquidity
 
-- **Loans are overcollateralised with native Bitcoin.** Each borrower locks BTC in their own Taproot vault, worth more than the USDC they borrow. If the collateral value falls to the liquidation threshold, the BTC is auctioned to repay the loan. The share price grows as interest accrues. In the rare case an auction recovers less than the loan, the difference is shared across all market-0 lenders and the share price can dip.
-- **Withdrawals depend on free liquidity.** They are instant while unlent USDC is available. At high utilisation the rate goes up, which draws in repayments and new deposits and frees liquidity again.
+- **Loans are overcollateralised with native Bitcoin.** Each borrower locks BTC in their own Taproot vault, worth more than the USDC they borrow. If the collateral value falls to the liquidation threshold, the BTC is auctioned to repay the loan. The share price grows as interest accrues. If an auction recovers less than the loan, the difference is shared across all market-0 lenders and the share price can dip.
+- **Withdrawals depend on free liquidity.** They are instant while unlent USDC is available. At high utilisation the rate goes up, which encourages repayments and new deposits.
