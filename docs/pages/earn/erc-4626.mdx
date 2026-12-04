@@ -131,10 +131,9 @@ Standard ERC-4626 `Deposit(sender, owner, assets, shares)` and `Withdraw(sender,
 
 ## Risks
 
-- **Share price can go down.** Market-0 loans are backed by Bitcoin in per-loan Taproot vaults and auctioned when they cross the liquidation threshold. If an auction recovers less than the debt, every market-0 lender shares the shortfall and the share price drops. The loss is booked when the auction settles.
+- **Share price can go down.** Market-0 loans are backed by Bitcoin in per-loan Taproot vaults and auctioned when they cross the liquidation threshold. If an auction recovers less than the debt, every market-0 lender shares the shortfall and the share price drops.
 - **Liquidity.** Withdrawals are limited to USDC not lent out. Rates rise with utilisation to pull repayments and deposits in, but until they do a large exit may have to wait.
 - **Upgrades.** The vault and the pool are upgradeable. The vault owner is a timelock with at least 48 hours delay, so depositors can exit before a vault upgrade lands. The vault timelock does not cover the pool: after a pool upgrade, the vault runs on the new pool's rules.
-- **Rate model.** The pool reads its interest rate model on every deposit and withdrawal. If that read fails, both stop until it is fixed.
 
 The owner can change the deposit cap and recover tokens sent to the vault by mistake (`sweep`). Neither reaches depositor funds, which are pool shares, not tokens in the vault.
 
