@@ -13,7 +13,7 @@ Integrate Surge earn through the standard ERC-4626 interface. One vault, one ass
 The vault is in security review and not yet deployed on Base mainnet. The address goes here once it is live.
 :::
 
-`SurgeVariableVault` takes USDC and lends it to the Surge variable market (`marketId = 0`) of `LiquidityPool`, and nowhere else. It holds a single lender position in the pool, so depositors earn the same Supply APY as a direct lender.
+SurgeVariableVault takes USDC and lends it to the Surge variable market (market 0), and nowhere else. It is one lender position in that market, so depositors earn the same Supply APY as lenders who deposit directly.
 
 If you already support ERC-4626, point your existing adapter at the vault. To call the pool directly instead, see [Earn Contracts](/earn/contracts).
 
@@ -162,17 +162,7 @@ Standard ERC-4626 `Deposit(sender, owner, assets, shares)` and `Withdraw(sender,
 | `InsufficientLiquidity()` | Withdrawal above the market's free liquidity (from the pool) |
 | `PermitExpired()` / `InvalidSigner()` | Bad `permit` |
 
-## Risks
+## Share price and liquidity
 
-- **Share price can go down.** Market-0 loans are backed by Bitcoin in per-loan Taproot vaults and auctioned when they cross the liquidation threshold. If an auction recovers less than the debt, every market-0 lender shares the shortfall and the share price drops.
-- **Liquidity.** Withdrawals are limited to USDC not lent out. Rates rise with utilisation to pull repayments and deposits in, but until they do a large exit may have to wait.
-- **Upgrades.** The vault and the pool are upgradeable. The vault owner is a timelock with at least 48 hours delay, which gives depositors notice before a vault upgrade lands. Exiting in that window still depends on free liquidity. The vault timelock does not cover the pool: after a pool upgrade, the vault runs on the new pool's rules.
-
-The owner can change the deposit cap and recover tokens sent to the vault by mistake (`sweep`). Neither reaches depositor funds, which are pool shares, not tokens in the vault.
-
-## Integration checklist
-
-- Format shares with 12 decimals and assets with 6.
-- Enforce `poolMinDeposit()` on deposit, and treat `maxDeposit == 0` as "deposits closed".
-- Show `maxWithdraw` next to the balance.
-- Approve USDC to the vault, not to the pool.
+- **Loans are overcollateralised with native Bitcoin.** Each borrower locks BTC in their own Taproot vault, worth more than the USDC they borrow. If the collateral value falls to the liquidation threshold, the BTC is auctioned to repay the loan. The share price grows as interest accrues. In the rare case an auction recovers less than the loan, the difference is shared across all market-0 lenders and the share price can dip.
+- **Withdrawals depend on free liquidity.** They are instant while unlent USDC is available. At high utilisation the rate goes up, which draws in repayments and new deposits and frees liquidity again.
