@@ -80,9 +80,9 @@ Liquidity is **moved** between the variable pool and fixed markets when borrower
 
 It depends on **why** the liquidation was triggered:
 
-**Undercollateralization (90% LTV)** — Surge performs a **full liquidation**. The entire position is closed in one event. The TSN sweeps the Vault collateral to a Dutch [auction](/tech/dvaults-liquidation) on the EVM side. Proceeds retire the **full outstanding debt** plus the liquidation penalty in the **specific market** that issued your credit line. Any BTC remaining after debt and penalty settlement is returned to you.
+**Undercollateralization (90% LTV)** — Surge performs a **full liquidation**. The entire position is closed in one event. The TSN sweeps the Vault collateral to a Dutch [auction](/tech/dvaults-liquidation) on the EVM side. Proceeds retire the **full outstanding debt** plus the liquidation penalty in the **specific market** that issued your credit line. None of the Bitcoin returns to you: all of it goes to the auction buyer.
 
-**Delinquency (unpaid at term end)** — Surge performs a **partial liquidation**. A sized lot of collateral is swept and auctioned; proceeds retire **proportional debt** and the penalty. Any BTC surplus is **re-locked into your Vault UTXO** under the same scripts—your position continues with reduced collateral and reduced debt rather than terminating.
+**Delinquency (unpaid at term end)** — Surge performs a **partial liquidation**. Only a sized lot of collateral, worth the outstanding debt plus the liquidation penalty and a buyer discount, is swept and auctioned; proceeds retire the **full debt** and the penalty. The rest of the BTC is **re-locked into your Vault UTXO** under the same scripts. The credit line closes with zero debt, and the remaining Bitcoin stays yours to withdraw.
 
 </details>
 ---

@@ -18,7 +18,7 @@ Key properties:
 - **Health checks are callable by relayers or anyone.** `checkHealth(positionId)` evaluates `CR` against policy thresholds and opens an auction when liquidation conditions are met.
 - **EIP-712 + EIP-3009 repayment.** `repayWithERC3009` accepts a pre-signed USDC `transferWithAuthorization` so repayments are gasless from the borrower's perspective.
 
-The manager enforces risk parameters per position: a **Minimum Collateral Ratio** below which new borrow is blocked, a **liquidation threshold at 90% LTV** at or above which a position becomes fully liquidatable, and a **liquidation penalty** applied during auction settlement. When LTV hits 90%, the **entire credit line** is liquidated in one event. Delinquency at term end triggers **partial liquidation** instead—proportional debt retirement with surplus BTC re-locked into the vault.
+The manager enforces risk parameters per position: a **Minimum Collateral Ratio** below which new borrow is blocked, a **liquidation threshold at 90% LTV** at or above which a position becomes fully liquidatable, and a **liquidation penalty** applied during auction settlement. When LTV hits 90%, the **entire credit line** is liquidated in one event. Delinquency at term end triggers **partial liquidation** instead: only enough BTC to cover the debt and penalty is sold, the full debt is retired, and the rest of the BTC is re-locked into the vault.
 
 
 ## Position Representation
@@ -43,7 +43,7 @@ Liquidation proceeds via a **Dutch auction** with fixed-price buyout semantics: 
 Auction lifecycle:
 
 1. **Undercollateralization (90% LTV):** `checkHealth(positionId)` opens a **full liquidation** auction. Proceeds retire the **full debt** on the originating market (variable or fixed), apply the penalty, and close the position.
-2. **Delinquency (term ended, unpaid):** the coordination layer opens a **partial liquidation** auction with a sized lot. Proceeds retire **proportional debt** and the penalty; surplus BTC is re-locked into the vault and the position continues.
+2. **Delinquency (term ended, unpaid):** the coordination layer opens a **partial liquidation** auction with a sized lot. Proceeds retire the **full debt** and the penalty; the rest of the BTC is re-locked into the vault, and the position closes with zero debt.
 3. Buyers monitor the price curve and buy the auction at the current price.
 4. If the auction expires without a buyer at the floor, the protocol exercises the floor price itself.
 

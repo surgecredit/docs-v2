@@ -1850,7 +1850,7 @@ This vault enforces three deterministic spending paths:
 1. **Voluntary Repayment:** If no credit is drawn, or once the borrower repays, they can withdraw BTC directly, without signer network intervention. 
 2. **Liquidation:** 
   - If the credit line reaches **90% LTV**, the TSN signs a **full liquidation** transaction—only when validated by the chainlink oracle attestation. The entire credit line is closed in one event.
-  - If the credit line is not paid off or rolled over at the end of term, the TSN will sign a **partial liquidation** transaction. BTC is sold in a sized lot to cover debt + interest; any surplus is sent back into the borrower's now expired vault.
+  - If the credit line is not paid off or rolled over at the end of term, the TSN will sign a **partial liquidation** transaction. BTC is sold in a sized lot to cover debt, interest and the liquidation penalty; the rest stays in the borrower's now expired vault for them to withdraw.
 3. **Time-Locked Recovery:** If the system becomes unresponsive or the TSN goes offline, the BTC becomes spendable by the borrower after a pre-set time lock.
 
 Transfers to and from third-party credit providers are not a fourth path. There is no Transfer leaf in the script tree: a transfer settles cooperatively through the Repayment flow, signed by the Bitcoiner, the TSN, and the other provider. See [Transfers](/tech/transfers).
@@ -1960,9 +1960,9 @@ Liquidity is **moved** between the variable pool and fixed markets when borrower
 
 It depends on **why** the liquidation was triggered:
 
-**Undercollateralization (90% LTV)** — Surge performs a **full liquidation**. The entire position is closed in one event. The TSN sweeps the Vault collateral to a Dutch [auction](/tech/dvaults-liquidation) on the EVM side. Proceeds retire the **full outstanding debt** plus the liquidation penalty in the **specific market** that issued your credit line. Any BTC remaining after debt and penalty settlement is returned to you.
+**Undercollateralization (90% LTV)** — Surge performs a **full liquidation**. The entire position is closed in one event. The TSN sweeps the Vault collateral to a Dutch [auction](/tech/dvaults-liquidation) on the EVM side. Proceeds retire the **full outstanding debt** plus the liquidation penalty in the **specific market** that issued your credit line. None of the Bitcoin returns to you: all of it goes to the auction buyer.
 
-**Delinquency (unpaid at term end)** — Surge performs a **partial liquidation**. A sized lot of collateral is swept and auctioned; proceeds retire **proportional debt** and the penalty. Any BTC surplus is **re-locked into your Vault UTXO** under the same scripts—your position continues with reduced collateral and reduced debt rather than terminating.
+**Delinquency (unpaid at term end)** — Surge performs a **partial liquidation**. Only a sized lot of collateral, worth the outstanding debt plus the liquidation penalty and a buyer discount, is swept and auctioned; proceeds retire the **full debt** and the penalty. The rest of the BTC is **re-locked into your Vault UTXO** under the same scripts. The credit line closes with zero debt, and the remaining Bitcoin stays yours to withdraw.
 
 
 ---
@@ -2022,7 +2022,7 @@ Key properties:
 - **Health checks are callable by relayers or anyone.** `checkHealth(positionId)` evaluates `CR` against policy thresholds and opens an auction when liquidation conditions are met.
 - **EIP-712 + EIP-3009 repayment.** `repayWithERC3009` accepts a pre-signed USDC `transferWithAuthorization` so repayments are gasless from the borrower's perspective.
 
-The manager enforces risk parameters per position: a **Minimum Collateral Ratio** below which new borrow is blocked, a **liquidation threshold at 90% LTV** at or above which a position becomes fully liquidatable, and a **liquidation penalty** applied during auction settlement. When LTV hits 90%, the **entire credit line** is liquidated in one event. Delinquency at term end triggers **partial liquidation** instead—proportional debt retirement with surplus BTC re-locked into the vault.
+The manager enforces risk parameters per position: a **Minimum Collateral Ratio** below which new borrow is blocked, a **liquidation threshold at 90% LTV** at or above which a position becomes fully liquidatable, and a **liquidation penalty** applied during auction settlement. When LTV hits 90%, the **entire credit line** is liquidated in one event. Delinquency at term end triggers **partial liquidation** instead: only enough BTC to cover the debt and penalty is sold, the full debt is retired, and the rest of the BTC is re-locked into the vault.
 
 
 ## Position Representation
@@ -2047,7 +2047,7 @@ Liquidation proceeds via a **Dutch auction** with fixed-price buyout semantics: 
 Auction lifecycle:
 
 1. **Undercollateralization (90% LTV):** `checkHealth(positionId)` opens a **full liquidation** auction. Proceeds retire the **full debt** on the originating market (variable or fixed), apply the penalty, and close the position.
-2. **Delinquency (term ended, unpaid):** the coordination layer opens a **partial liquidation** auction with a sized lot. Proceeds retire **proportional debt** and the penalty; surplus BTC is re-locked into the vault and the position continues.
+2. **Delinquency (term ended, unpaid):** the coordination layer opens a **partial liquidation** auction with a sized lot. Proceeds retire the **full debt** and the penalty; the rest of the BTC is re-locked into the vault, and the position closes with zero debt.
 3. Buyers monitor the price curve and buy the auction at the current price.
 4. If the auction expires without a buyer at the floor, the protocol exercises the floor price itself.
 
@@ -2205,7 +2205,7 @@ When a position reaches **90% LTV** (or breaches the liquidation threshold), Sur
 2. TSN members reconstruct the PSBT from committed vault parameters and validate locally.
 3. A Lin24 signing session produces the Schnorr witness; the transaction is broadcast to Bitcoin.
 4. Collateral BTC is routed to the TSN-controlled sweep address and a Dutch auction opens on the EVM side against the **market that issued the credit line**.
-5. Auction proceeds in stablecoin retire the **full debt** plus the liquidation penalty; the position is closed. Any remaining BTC surplus after settlement is returned to the borrower per market policy.
+5. Auction proceeds in stablecoin retire the **full debt** plus the liquidation penalty; the position is closed. None of the collateral returns to the borrower.
 
 ## Delinquency Flow — End-of-term, unpaid
 
@@ -2215,7 +2215,7 @@ Near term end, the Coordination Layer checks whether the credit line is fully re
 2. TSN members reconstruct the PSBT based on the committed vault parameters.
 3. TSN signs with Lin24 and broadcasts.
 4. BTC is routed to the TSN sweep address; a Dutch auction opens on the EVM side, same as the undercollateralization flow.
-5. Auction proceeds retire the **proportional debt** and penalty. Any BTC surplus is **re-locked into a Vault UTXO** under the same three script leaves—the credit line continues with reduced collateral and reduced debt. Further partial liquidations may follow if the position remains delinquent.
+5. Auction proceeds retire the **full debt** and penalty. The rest of the BTC is **re-locked into a Vault UTXO** under the same three script leaves. The credit line closes with zero debt, and the borrower can withdraw the remaining Bitcoin.
 
 The on-chain spend uses the same leaf and signature path as undercollateralization. Only the authorization reason, lot size, and post-auction settlement differ.
 
@@ -3099,7 +3099,7 @@ After the delay elapses, the borrower can recover funds without TSN participatio
 3. **Monitoring.** Oracle price updates drive the position's live collateral ratio; worker processes track health and term.
 4. **Closure.** One of three leaves is executed:
    - **Repay** - proportional BTC released to the user's withdrawal address.
-   - **Liquidate** - At **90% LTV**, the full credit line is liquidated: collateral moves to the TSN-controlled sweep address, a Dutch auction runs on the EVM side against the market that issued the credit line, proceeds retire the full debt and penalty, and any BTC surplus after settlement is returned to the borrower. The position is closed. For **delinquency** (unpaid at term end), a partial liquidation applies instead: a sized lot is swept, proportional debt is retired, and any surplus BTC is re-locked into a Vault UTXO under the same scripts.
+   - **Liquidate** - At **90% LTV**, the full credit line is liquidated: collateral moves to the TSN-controlled sweep address, a Dutch auction runs on the EVM side against the market that issued the credit line, proceeds retire the full debt and penalty, and none of the BTC returns to the borrower. The position is closed. For **delinquency** (unpaid at term end), a partial liquidation applies instead: a sized lot covering the debt and penalty is swept, the full debt is retired, and the rest of the BTC is re-locked into a Vault UTXO under the same scripts for the borrower to withdraw.
    - **Exit** - user alone spends after CSV expiry.
 
 ## Why This Is Safe

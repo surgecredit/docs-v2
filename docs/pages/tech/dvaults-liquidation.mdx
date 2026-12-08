@@ -46,7 +46,7 @@ When a position reaches **90% LTV** (or breaches the liquidation threshold), Sur
 2. TSN members reconstruct the PSBT from committed vault parameters and validate locally.
 3. A Lin24 signing session produces the Schnorr witness; the transaction is broadcast to Bitcoin.
 4. Collateral BTC is routed to the TSN-controlled sweep address and a Dutch auction opens on the EVM side against the **market that issued the credit line**.
-5. Auction proceeds in stablecoin retire the **full debt** plus the liquidation penalty; the position is closed. Any remaining BTC surplus after settlement is returned to the borrower per market policy.
+5. Auction proceeds in stablecoin retire the **full debt** plus the liquidation penalty; the position is closed. None of the collateral returns to the borrower.
 
 ## Delinquency Flow — End-of-term, unpaid
 
@@ -56,7 +56,7 @@ Near term end, the Coordination Layer checks whether the credit line is fully re
 2. TSN members reconstruct the PSBT based on the committed vault parameters.
 3. TSN signs with Lin24 and broadcasts.
 4. BTC is routed to the TSN sweep address; a Dutch auction opens on the EVM side, same as the undercollateralization flow.
-5. Auction proceeds retire the **proportional debt** and penalty. Any BTC surplus is **re-locked into a Vault UTXO** under the same three script leaves—the credit line continues with reduced collateral and reduced debt. Further partial liquidations may follow if the position remains delinquent.
+5. Auction proceeds retire the **full debt** and penalty. The rest of the BTC is **re-locked into a Vault UTXO** under the same three script leaves. The credit line closes with zero debt, and the borrower can withdraw the remaining Bitcoin.
 
 The on-chain spend uses the same leaf and signature path as undercollateralization. Only the authorization reason, lot size, and post-auction settlement differ.
 
