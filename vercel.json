@@ -2,9 +2,184 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
-      "source": "/tech/distributed-custody-network",
-      "destination": "/tech/threshold-signer-network",
+      "source": "/",
+      "destination": "https://www.surge.credit/docs",
       "permanent": true
+    },
+    {
+      "source": "/credit-infra{/}?",
+      "destination": "https://www.surge.credit/docs",
+      "permanent": true
+    },
+    {
+      "source": "/tech/overview{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/overview",
+      "permanent": true
+    },
+    {
+      "source": "/tech/vaults{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/taproot-vaults",
+      "permanent": true
+    },
+    {
+      "source": "/tech/payment{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/taproot-vaults/repayment",
+      "permanent": true
+    },
+    {
+      "source": "/tech/dvaults-liquidation{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/taproot-vaults/liquidation",
+      "permanent": true
+    },
+    {
+      "source": "/tech/exit{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/taproot-vaults/unilateral-exit",
+      "permanent": true
+    },
+    {
+      "source": "/tech/threshold-signer-network{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network",
+      "permanent": true
+    },
+    {
+      "source": "/tech/distributed-custody-network{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network",
+      "permanent": true
+    },
+    {
+      "source": "/tech/mpc-signing{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network/signing-policy",
+      "permanent": true
+    },
+    {
+      "source": "/tech/key-lifecycle{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network/key-lifecycle",
+      "permanent": true
+    },
+    {
+      "source": "/tech/key-shard-security{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network/key-shard-security",
+      "permanent": true
+    },
+    {
+      "source": "/tech/disaster-recovery{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network/disaster-recovery",
+      "permanent": true
+    },
+    {
+      "source": "/tech/reshare-onboarding{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/threshold-signer-network/reshare-onboarding",
+      "permanent": true
+    },
+    {
+      "source": "/tech/contracts{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/smart-contracts",
+      "permanent": true
+    },
+    {
+      "source": "/tech/credit-markets{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/smart-contracts/credit-markets",
+      "permanent": true
+    },
+    {
+      "source": "/tech/oracles{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/smart-contracts/oracles",
+      "permanent": true
+    },
+    {
+      "source": "/tech/self-custody-wallet{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/self-custody-wallet",
+      "permanent": true
+    },
+    {
+      "source": "/tech/relayer{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/relayer",
+      "permanent": true
+    },
+    {
+      "source": "/tech/dlcs{/}?",
+      "destination": "https://www.surge.credit/docs/protocol/dlcs",
+      "permanent": true
+    },
+    {
+      "source": "/sdks{/}?",
+      "destination": "https://www.surge.credit/docs/build/sdks",
+      "permanent": true
+    },
+    {
+      "source": "/borrow/sdk{/}?",
+      "destination": "https://www.surge.credit/docs/build/sdks/borrow",
+      "permanent": true
+    },
+    {
+      "source": "/earn/sdk{/}?",
+      "destination": "https://www.surge.credit/docs/build/sdks/earn",
+      "permanent": true
+    },
+    {
+      "source": "/liquidations/sdk{/}?",
+      "destination": "https://www.surge.credit/docs/build/sdks/auction",
+      "permanent": true
+    },
+    {
+      "source": "/earn/contracts{/}?",
+      "destination": "https://www.surge.credit/docs/build/contracts/earn",
+      "permanent": true
+    },
+    {
+      "source": "/earn/erc-4626{/}?",
+      "destination": "https://www.surge.credit/docs/build/contracts/erc-4626",
+      "permanent": true
+    },
+    {
+      "source": "/liquidations/contracts{/}?",
+      "destination": "https://www.surge.credit/docs/build/contracts/auction",
+      "permanent": true
+    },
+    {
+      "source": "/resources/brand-kit{/}?",
+      "destination": "https://www.surge.credit/brand-kit",
+      "permanent": true
+    },
+    {
+      "source": "/resources/faqs{/}?",
+      "destination": "https://www.surge.credit/faqs",
+      "permanent": true
+    },
+    {
+      "source": "/resources/community-guidelines{/}?",
+      "destination": "https://www.surge.credit/docs/resources/community-guidelines",
+      "permanent": true
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "https://www.surge.credit/docs/llms.txt",
+      "permanent": true
+    },
+    {
+      "source": "/llms-full.txt",
+      "destination": "https://www.surge.credit/docs/llms-full.txt",
+      "permanent": true
+    },
+    {
+      "source": "/docs.md",
+      "destination": "https://www.surge.credit/docs/docs.md",
+      "permanent": true
+    },
+    {
+      "source": "/earn-sdk.txt",
+      "destination": "https://www.surge.credit/docs/build/sdks/earn.md",
+      "permanent": true
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://www.surge.credit/sitemap.xml",
+      "permanent": true
+    },
+    {
+      "source": "/((?!assets/|logo/|\\.well-known/|favicon\\.ico$|surge-docs\\.png$|robots\\.txt$).+)",
+      "destination": "https://www.surge.credit/docs",
+      "permanent": false
     }
   ],
   "headers": [
